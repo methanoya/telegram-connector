@@ -1,0 +1,22 @@
+diff --git a/telegram_mcp/runtime.py b/telegram_mcp/runtime.py
+index d3341a9..a66d2bd 100644
+--- a/telegram_mcp/runtime.py
++++ b/telegram_mcp/runtime.py
+@@ -3178,6 +3178,17 @@ def get_engagement_dict(message) -> Optional[Dict[str, Any]]:
+     if reactions is not None:
+         results = getattr(reactions, "results", None)
+         result["reactions"] = sum(getattr(r, "count", 0) or 0 for r in results) if results else 0
++        mine = []
++        for r in results or []:
++            if getattr(r, "chosen_order", None) is None:
++                continue
++            emoji = getattr(r, "reaction", None)
++            mine.append(
++                getattr(emoji, "emoticon", None)
++                or f"custom:{getattr(emoji, 'document_id', '?')}"
++            )
++        if mine:
++            result["my_reaction"] = " ".join(mine)
+     return result if result else None
+ 
+ 

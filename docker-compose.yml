@@ -1,0 +1,57 @@
+# Layout:
+#   ./docker-compose.yml, ./Caddyfile, ./.env, ./telegram.env, ./gateway.env
+#   ./gateway/            the OAuth gateway (this folder's gateway/)
+#   ./telegram-mcp/       git clone of github.com/chigwell/telegram-mcp, unchanged
+
+services:
+  telegram:
+    build: ./telegram-mcp            # chigwell's own Dockerfile
+    restart: unless-stopped
+    env_file: telegram.env           # Telegram secrets only
+    environment:
+      MCP_TRANSPORT: http
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "8765"
+      MCP_ALLOWED_HOSTS: "telegram:*"
+      TELEGRAM_EXPOSED_TOOLS: read-only
+    expose:
+      - "8765"                       # reachable only by the gateway; no ports published
+    networks: [backend]
+
+  gateway:
+    build: ./gateway
+    restart: unless-stopped
+    env_file: gateway.env            # API key / secret path only; never sees the session string
+    environment:
+      BACKEND_URL: http://telegram:8765/mcp
+    expose:
+      - "8000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on: [telegram]
+    networks: [backend, edge]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [gateway]
+    networks: [edge]
+
+networks:
+  backend: {}    # telegram + gateway (telegram still needs internet to reach Telegram)
+  edge: {}       # gateway + caddy; caddy cannot reach telegram directly
+
+volumes:
+  caddy-data:
+  caddy-config:

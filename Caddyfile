@@ -1,0 +1,21 @@
+{$DOMAIN} {
+	encode gzip
+
+	# Optional hardening: only Anthropic's servers (160.79.104.0/21) may call
+	# /mcp. This also blocks Claude Code on your own machine, and doesn't work
+	# behind Cloudflare's proxy.
+	# @not_claude {
+	# 	path /mcp*
+	# 	not remote_ip 160.79.104.0/21
+	# }
+	# respond @not_claude 403
+
+	reverse_proxy gateway:8000 {
+		flush_interval -1
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+}
