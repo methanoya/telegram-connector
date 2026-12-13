@@ -4,8 +4,6 @@ This runs chigwell's telegram-mcp, unchanged and in read-only mode, behind a sma
 
 The files are in your project folder under telegram-mcp. Replace tg.example.com with your own hostname everywhere below.
 
-See `my-reaction.patch` if you'd like to see your reactions too. It helps agent to learn what do you like or interested in.
-
 ## How it works
 
 Claude → `https://tg.example.com/mcp` → Caddy (HTTPS) → gateway (API key check) → telegram-mcp → Telegram
